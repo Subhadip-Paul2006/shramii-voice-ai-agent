@@ -74,7 +74,11 @@ def _local_date(match: re.Match, today: date) -> date:
 def stated_service_day(message: str, received_at: datetime) -> date | None:
     text = _normalize(message)
     days = list(_DAY.finditer(text))
-    if len(days) != 1 or _UNCERTAIN.search(_FAULT_NEGATION.sub("", text)):
+    if (
+        received_at.utcoffset() is None
+        or len(days) != 1
+        or _UNCERTAIN.search(_FAULT_NEGATION.sub("", text))
+    ):
         return None
     today = received_at.astimezone(KOLKATA).date()
     try:

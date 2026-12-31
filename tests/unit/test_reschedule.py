@@ -1,10 +1,10 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from app.services.booking import Scheduler
-from app.services.reschedule import parse_reschedule_time
+from app.services.reschedule import parse_reschedule_time, stated_service_day
 from app.workflow.graph import ShramiiGraph
 
 KOLKATA = ZoneInfo("Asia/Kolkata")
@@ -27,6 +27,19 @@ def test_exact_day_and_time(message):
 ])
 def test_unclear_invalid_and_past_times_abstain(message):
     assert parse_reschedule_time(message, NOW) is None
+
+
+def test_service_day_rejects_naive_reference_time():
+    assert stated_service_day("today", NOW.replace(tzinfo=None)) is None
+
+
+def test_service_day_and_time_share_kolkata_day_for_aware_utc_reference():
+    received_at = datetime(2026, 12, 28, 18, 30, tzinfo=timezone.utc)
+
+    assert stated_service_day("today", received_at) == datetime(2026, 12, 29).date()
+    assert parse_reschedule_time("today at 10 AM", received_at) == datetime(
+        2026, 12, 29, 10, tzinfo=KOLKATA
+    )
 
 
 def test_simulated_reschedule_only_moves_after_valid_follow_up_and_replays():
